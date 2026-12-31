@@ -8,36 +8,58 @@ function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
 
-    // Admin login credentials
-    const adminEmail = "admin@marketpro.com";
-    const adminPassword = "Admin@123";
-
-    if (
-      email.trim() === adminEmail &&
-      password === adminPassword
-    ) {
+    try {
+      setLoading(true);
       setError("");
+
+      const response = await fetch(
+        "http://localhost:5000/api/auth/login",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            email: email.trim(),
+            password
+          })
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Login failed");
+      }
+
+      // Save JWT token
+      localStorage.setItem("token", data.token);
+
+      // Save user information
+      localStorage.setItem("user", JSON.stringify(data.user));
+
       navigate("/dashboard");
-    } else {
-      setError("Invalid email or password!");
+
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
     <div className="login-container">
-
       <div className="login-card">
 
         <h1>MarketPro</h1>
-
         <p>Digital Marketing Management</p>
 
         <form onSubmit={handleLogin}>
-
           <label>Email Address</label>
 
           <input
@@ -64,23 +86,14 @@ function Login() {
             </p>
           )}
 
-          <button type="submit">
-            Login
+          <button type="submit" disabled={loading}>
+            {loading ? "Logging in..." : "Login"}
           </button>
-
         </form>
 
-        <div className="demo-credentials">
-          <p>Demo Login Details</p>
-          <p>Email: admin@marketpro.com</p>
-          <p>Password: Admin@123</p>
-        </div>
-
       </div>
-
     </div>
   );
 }
 
 export default Login;
-

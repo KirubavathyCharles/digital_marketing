@@ -3,7 +3,6 @@ import { useState } from "react";
 import Navbar from "../components/Navbar";
 
 function LeadEntry() {
-
   const [lead, setLead] = useState({
     name: "",
     email: "",
@@ -12,6 +11,8 @@ function LeadEntry() {
     requirement: ""
   });
 
+  const [loading, setLoading] = useState(false);
+
   const handleChange = (e) => {
     setLead({
       ...lead,
@@ -19,19 +20,58 @@ function LeadEntry() {
     });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
-    console.log(lead);
-    alert("Lead Added Successfully!");
+    const token = localStorage.getItem("token");
 
-    setLead({
-      name: "",
-      email: "",
-      phone: "",
-      source: "",
-      requirement: ""
-    });
+    if (!token) {
+      alert("Please login first.");
+      return;
+    }
+
+    try {
+      setLoading(true);
+
+      const response = await fetch(
+        "http://localhost:5000/api/leads",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            name: lead.name,
+            email: lead.email,
+            phone: lead.phone,
+            source: lead.source,
+            notes: lead.requirement
+          })
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Failed to add lead");
+      }
+
+      alert("Lead Added Successfully!");
+
+      setLead({
+        name: "",
+        email: "",
+        phone: "",
+        source: "",
+        requirement: ""
+      });
+
+    } catch (error) {
+      alert(error.message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -39,12 +79,10 @@ function LeadEntry() {
       <Navbar />
 
       <div className="page-container">
-
         <h1>Lead Entry</h1>
         <p>Add new customer leads</p>
 
         <form className="form-container" onSubmit={handleSubmit}>
-
           <label>Name</label>
           <input
             name="name"
@@ -83,7 +121,9 @@ function LeadEntry() {
             <option value="Instagram">Instagram</option>
             <option value="Facebook">Facebook</option>
             <option value="Website">Website</option>
-            <option value="Google Ads">Google Ads</option>
+            <option value="Google">Google</option>
+            <option value="Referral">Referral</option>
+            <option value="Other">Other</option>
           </select>
 
           <label>Requirement</label>
@@ -95,12 +135,10 @@ function LeadEntry() {
             rows="4"
           />
 
-          <button type="submit">
-            Add Lead
+          <button type="submit" disabled={loading}>
+            {loading ? "Saving..." : "Add Lead"}
           </button>
-
         </form>
-
       </div>
     </>
   );
